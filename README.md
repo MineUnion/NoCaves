@@ -2,6 +2,14 @@
 
 <img src="src/main/resources/logo.png" alt="logo" width="256"/>
 
+> **本仓库定位 / This fork**
+>
+> 这是 [Myitian/NoCaves](https://github.com/Myitian/NoCaves) `26` 分支的 **Minecraft 26.1.2 移植版**，
+> 面向 Fabric / Forge / NeoForge 三端，单一 JAR。构建由 GitHub Actions 自动完成（见下方「CI」与 [PORTING.md](PORTING.md)）。
+>
+> This repository is a **Minecraft 26.1.2 port** of [Myitian/NoCaves](https://github.com/Myitian/NoCaves) branch `26`.
+> All builds are produced by GitHub Actions — never locally.
+
 [![CurseForge Downloads](https://img.shields.io/curseforge/dt/1367527?style=for-the-badge&logo=curseforge&label=CurseForge%20Downloads&color=F16436)](https://www.curseforge.com/minecraft/mc-mods/no-caves-mod)\
 [![Modrinth Downloads](https://img.shields.io/modrinth/dt/HqI1ld6l?style=for-the-badge&logo=modrinth&label=Modrinth%20Downloads&color=00AF5C)](https://modrinth.com/mod/no-caves-mod)\
 [![MC百科](https://img.shields.io/badge/mcmod.cn-MC%E7%99%BE%E7%A7%91-58b6d8?style=for-the-badge)](https://www.mcmod.cn/class/22615.html)
@@ -52,6 +60,21 @@ The configuration file is located at `config/no_caves.json`. If the configuratio
 - **[1.21](https://github.com/Myitian/NoCaves/tree/1.21)**: supports MC 1.20.5~1.21.10 (also supports MC 1.21.11 on Fabric)
 - **[1.21.11](https://github.com/Myitian/NoCaves/tree/1.21.11)**: supports MC 1.21.11
 - **[26](https://github.com/Myitian/NoCaves/tree/26) (current branch)**: supports MC 26.1
+
+## Building / 构建（CI 自动编译）
+
+本仓库**不在本地执行任何构建**，`gradlew` 仅由 GitHub Actions 调用：
+
+| 触发方式 | 说明 |
+| --- | --- |
+| `push`（任意分支） | 自动编译 |
+| `pull_request` | 编译校验，不产出发布 |
+| `workflow_dispatch` | 在 Actions 页面手动触发 |
+| `push tag`（`v*`） | 编译 + 自动创建 Release 并上传 JAR |
+
+产物：`build/libs/no_caves-<version>-mc-26.1.2.jar`、`-sources.jar`，以 workflow artifact
+`no_caves-<version>-mc-26.1.2` 打包上传（保留 90 天），并在 Job Summary 中列出文件清单与 SHA-256。
+详见 [PORTING.md](PORTING.md)。
 
 > [!NOTE]
 >
