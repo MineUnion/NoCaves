@@ -95,6 +95,36 @@ jar {
     }
 }
 
+// Fabric-only Jar: 仅保留 fabric.mod.json / AccessWidener / mixin 配置，
+// 剔除 Forge 与 NeoForge 的元数据和入口类，便于只装 Fabric 端时使用。
+tasks.register("fabricJar", Jar) {
+    group = "build"
+    description = "Builds a Fabric-only jar (no Forge/NeoForge metadata)."
+    archiveClassifier = "fabric"
+
+    from sourceSets.main.output
+    exclude "META-INF/mods.toml"
+    exclude "META-INF/neoforge.mods.toml"
+    exclude "META-INF/accesstransformer.cfg"
+    exclude "META-INF/services/**"
+    exclude "net/myitian/no_caves/forge/**"
+    exclude "net/myitian/no_caves/neoforge/**"
+
+    from("LICENSE") {
+        rename { "${it}_${project.mod_id}" }
+    }
+
+    manifest {
+        attributes(
+                "MixinConfigs": "no_caves-common.mixins.json"
+        )
+    }
+}
+
+tasks.named("assemble") {
+    dependsOn("fabricJar")
+}
+
 
 import dev.architectury.at.AccessChange
 import dev.architectury.at.AccessTransform

@@ -76,6 +76,15 @@ The configuration file is located at `config/no_caves.json`. If the configuratio
 `no_caves-<version>-mc-26.1.2` 打包上传（保留 90 天），并在 Job Summary 中列出文件清单与 SHA-256。
 详见 [PORTING.md](PORTING.md)。
 
+### 下载哪个 JAR
+
+| 文件 | 适用 |
+| --- | --- |
+| `no_caves-<ver>-mc-26.1.2-fabric.jar` | **只玩 Fabric**：仅含 `fabric.mod.json` / AW / mixin 配置，无 Forge、NeoForge 元数据与入口类 |
+| `no_caves-<ver>-mc-26.1.2.jar` | 通用 JAR：Fabric / Forge / NeoForge 三端同一文件（上游 26+ 的「一个 JAR 通吃」方案） |
+| `no_caves-<ver>-mc-26.1.2-sources.jar` | 源码 |
+
+
 > [!NOTE]
 >
 > In the current project, the branch targeting Minecraft 26+ employs an experimental development model: since Minecraft has removed obfuscation, development for all three major loaders is now conducted entirely on Fabric Loom, with the non-Fabric loaders treated as standard dependencies. The advantages of this approach include simplified environment setup, reduced reliance on cross-platform loader frameworks, and the ability to support multiple loaders using a single JAR file. However, the drawbacks are that direct debugging on alternative loaders is not possible, and the conversion of AccessWideners to AccessTransformers must be performed manually.

@@ -49,6 +49,21 @@ jobs:
       - name: build
         run: ./gradlew build --stacktrace --no-daemon
 
+      - name: verify fabric jar
+        run: |
+          set -euo pipefail
+          JAR=$(ls build/libs/no_caves-*-fabric.jar)
+          echo "fabric jar: $JAR"
+          LIST=$(unzip -l "$JAR")
+          echo "$LIST"
+          for entry in fabric.mod.json no_caves.accesswidener no_caves-common.mixins.json; do
+            echo "$LIST" | grep -q "$entry" || { echo "::error::missing $entry in $JAR"; exit 1; }
+          done
+          if echo "$LIST" | grep -qE "META-INF/(neoforge\.)?mods\.toml"; then
+            echo "::error::unexpected Forge/NeoForge metadata in fabric jar"; exit 1
+          fi
+          echo "fabric jar layout OK"
+
       - name: collect artifacts
         if: always()
         run: |

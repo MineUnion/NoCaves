@@ -61,13 +61,29 @@ gradle.properties                         版本矩阵（见上表）
 .github/workflows/build.yml               CI 重写：缓存 / 手动触发 / 产物整理 / tag Release
 README.md                                 仓库定位与 CI 说明
 PORTING.md                                本文档
-build.gradle / settings.gradle            未改
+build.gradle                              新增 fabricJar 任务（Fabric-only 产物），其余未改
+settings.gradle                           未改
 src/main/java/**                          未改
 src/main/resources/**                     未改（AW、mixin 配置、mods.toml 模板均沿用）
 ```
 
 三个 loader 的元数据（`fabric.mod.json`、`mods.toml`、`neoforge.mods.toml`）通过 `processResources`
 的占位符注入，改 `gradle.properties` 即可，无需手工编辑模板。
+
+## 3.1 Fabric-only 产物
+
+上游 26+ 采用「一个 JAR 适配三端」，因此通用 JAR 本身就能装在 Fabric 上（`fabric.mod.json`、
+AccessWidener、mixin 配置、Fabric 入口点都在）。为只玩 Fabric 的场景额外产出
+`no_caves-<ver>-mc-26.1.2-fabric.jar`（`gradle.properties` 不变，纯打包裁剪）：
+
+| 处理 | 内容 |
+| --- | --- |
+| 保留 | `fabric.mod.json`、`no_caves.accesswidener`、`no_caves-common.mixins.json`、`pack.*`、`assets/**`、其余全部 class |
+| 删除 | `META-INF/mods.toml`、`META-INF/neoforge.mods.toml`、`META-INF/accesstransformer.cfg`、`META-INF/services/**` |
+| 删除 | `net/myitian/no_caves/forge/**`、`net/myitian/no_caves/neoforge/**`（只被 Forge/NeoForge 加载器调用的入口类） |
+
+Fabric 端运行时依赖：仅 fabric-loader；`modmenu` / `cloth-config` 为可选（`suggests`），
+缺失时模组仍加载，只是没有配置界面。
 
 ## 4. 构建与验证方式
 
@@ -77,10 +93,12 @@ src/main/resources/**                     未改（AW、mixin 配置、mods.toml
 1. `checkout` → `gradle/actions/wrapper-validation` 校验 wrapper JAR
 2. `setup-java` (25) + `gradle/actions/setup-gradle`（读写 Gradle 缓存）
 3. 从 `gradle.properties` 读取目标版本，写入 Job Summary
-4. `./gradlew build --stacktrace --no-daemon`
-5. 始终执行产物收集：`build/libs` 清单 + SHA-256 写入 Job Summary
-6. `upload-artifact` 上传 `no_caves-<ver>-mc-26.1.2`（jar + sources-jar）
-7. tag `v*` 时额外 job：下载产物 → 创建 Release 并附 JAR
+4. `./gradlew build --stacktrace --no-daemon`（`assemble` 依赖 `fabricJar`，一次构建出通用 JAR 与 Fabric-only JAR）
+5. `verify fabric jar`：断言 Fabric 包内含 `fabric.mod.json` / `no_caves.accesswidener` /
+   `no_caves-common.mixins.json`，且**不含** `META-INF/mods.toml`、`META-INF/neoforge.mods.toml`
+6. 始终执行产物收集：`build/libs` 清单 + SHA-256 写入 Job Summary
+7. `upload-artifact` 上传 `no_caves-<ver>-mc-26.1.2`（通用 JAR + Fabric JAR + sources-jar）
+8. tag `v*` 时额外 job：下载产物 → 创建 / 更新 Release 并附全部 JAR
 
 验证覆盖范围（如实说明）：
 
