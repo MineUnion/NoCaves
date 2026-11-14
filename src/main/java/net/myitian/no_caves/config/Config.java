@@ -10,6 +10,7 @@ import org.apache.commons.lang3.tuple.Pair;
 import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -59,6 +60,8 @@ public final class Config {
         private static final List<Pattern> defaultFeatureThinningPatterns = List.of(
             // vanilla: trees of all overworld biomes
             Pattern.compile("^minecraft:trees_"),
+            // vanilla: trees that are not prefixed with trees_
+            Pattern.compile("^minecraft:(?:jungle_tree|mega_jungle_tree_checked|mangrove_checked|tall_mangrove_checked|rooted_azalea_tree)$"),
             // vanilla: dark oak / pale oak vegetation patches
             Pattern.compile("^minecraft:dark_forest_vegetation$"),
             Pattern.compile("^minecraft:pale_garden_vegetation$"),
@@ -67,7 +70,7 @@ public final class Config {
         );
         private static final PatternSet featureThinningPatterns = new PatternSet(defaultFeatureThinningPatterns);
         // How rare a thinned feature becomes: 2 means half of the original frequency, 3 means one third, and so on.
-        private static final int defaultFeatureThinningRarity = 2;
+        private static final int defaultFeatureThinningRarity = 3;
         private static int featureThinningRarity = defaultFeatureThinningRarity;
 
         public static boolean defaultEnableCarverFilter() {
@@ -371,6 +374,30 @@ public final class Config {
 
     static {
         registerCodec(CODEC.getFieldMap());
+    }
+
+    /**
+     * Reports the built-in default patterns that are absent from the loaded configuration.
+     * Merging only fills in missing *keys*, never rewrites an existing key, so a configuration file
+     * carried over from an older version keeps its old pattern lists and silently ignores new defaults.
+     */
+    public static void logMissingBuiltInDefaults() {
+        List<String> missing = new ArrayList<>();
+        collectMissing(BiomeGenerationSettings.defaultDisabledFeaturePatterns(), BiomeGenerationSettings.getDisabledFeaturePatterns(), missing);
+        collectMissing(BiomeGenerationSettings.defaultFeatureThinningPatterns(), BiomeGenerationSettings.getFeatureThinningPatterns(), missing);
+        if (!missing.isEmpty()) {
+            NoCaves.LOGGER.info(
+                "{} built-in default pattern(s) are not present in {}: {}. Delete the file (or add the entries manually) to apply them.",
+                missing.size(), NoCaves.CONFIG_PATH, String.join(", ", missing));
+        }
+    }
+
+    private static void collectMissing(List<Pattern> defaults, PatternSet configured, List<String> missing) {
+        for (Pattern pattern : defaults) {
+            if (!configured.contains(pattern)) {
+                missing.add(pattern.pattern());
+            }
+        }
     }
 
     public static boolean load(File configFile) {

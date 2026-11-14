@@ -27,6 +27,8 @@ public final class NoCaves {
         File configFile = CONFIG_PATH.toFile();
         if (!Config.load(configFile)) {
             Config.save(configFile);
+        } else {
+            Config.logMissingBuiltInDefaults();
         }
     }
 
