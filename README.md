@@ -25,12 +25,12 @@ The configuration file is located at `config/no_caves.json`. If the configuratio
 
 > **本 fork 的默认值 / Defaults of this fork**
 >
-> `disabledFeaturePatterns` 预置了 `^minecraft:lake_lava`，默认移除主世界的岩浆湖（`lake_lava_underground` 与 `lake_lava_surface`）。
+> `disabledFeaturePatterns` 预置了 `^minecraft:lake_lava` 与 `^minecraft:spring_(?:water|lava)(?:_frozen)?$`，默认移除主世界的岩浆湖（`lake_lava_underground` / `lake_lava_surface`）以及散落在山体、洞穴中的孤立水源与岩浆泉（`spring_water` / `spring_lava` / `spring_lava_frozen`）。下界的 `spring_open` / `spring_closed` / `spring_delta` 不受影响。
 > `featureThinningPatterns` 预置了主世界树木（`trees_*`、`dark_forest_vegetation`、`pale_garden_vegetation`、`fallen_*_tree`），默认按 1/2 频率生成。
 >
 > 旧版本生成的 `config/no_caves.json` 不会自动获得上述新默认值，请删除该文件让模组重新生成，或手动补充对应条目。
 >
-> The pre-seeded defaults remove overworld lava lakes and halve the generation frequency of trees. An existing `config/no_caves.json` from an older version will not pick these up automatically — delete it to regenerate, or add the entries manually.
+> The pre-seeded defaults remove overworld lava lakes, remove the isolated water / lava springs that appear on terrain, and halve the generation frequency of trees. Nether springs are untouched. An existing `config/no_caves.json` from an older version will not pick these up automatically — delete it to regenerate, or add the entries manually.
 
 | Key                                               | Type and default value                                       | Description                                                                                                                                                                                                                   |
 |:--------------------------------------------------|:-------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|

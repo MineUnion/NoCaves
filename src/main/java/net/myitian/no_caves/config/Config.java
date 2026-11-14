@@ -41,7 +41,10 @@ public final class Config {
         // The specified feature will be filtered.
         private static final List<Pattern> defaultDisabledFeaturePatterns = List.of(
             // vanilla: lava lakes in the overworld
-            Pattern.compile("^minecraft:lake_lava")
+            Pattern.compile("^minecraft:lake_lava"),
+            // vanilla: springs, i.e. the isolated water / lava blocks scattered on terrain.
+            // Deliberately excludes the nether ones (spring_open / spring_closed / spring_delta).
+            Pattern.compile("^minecraft:spring_(?:water|lava)(?:_frozen)?$")
         );
         private static final PatternSet disabledFeaturePatterns = new PatternSet(defaultDisabledFeaturePatterns);
         // The specified biome will not be affected by carver filter.
