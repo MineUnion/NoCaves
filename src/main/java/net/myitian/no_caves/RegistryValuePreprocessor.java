@@ -24,9 +24,7 @@ import net.myitian.no_caves.mixin.BiomeGenerationSettings_FeaturesAccessor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -56,6 +54,20 @@ public final class RegistryValuePreprocessor {
         } else if (registryId.equals(Registries.BIOME.identifier())) {
             if (value instanceof Biome checkedValue) {
                 processBiome(key.identifier(), checkedValue);
+            }
+        } else if (registryId.equals(Registries.PLACED_FEATURE.identifier())) {
+            // Thinning happens here, at registration time, instead of while rewriting the biome's
+            // feature lists: during registry loading the placed feature references owned by a biome
+            // are not bound yet, and resolving one of them with Holder#value() throws
+            // "Trying to access unbound value". The registry value itself is always available.
+            if (value instanceof PlacedFeature checkedValue
+                && Config.BiomeGenerationSettings.isEnableFeatureThinning()
+                && Config.BiomeGenerationSettings.getFeatureThinningPatterns().matches(key.identifier().toString())) {
+                value = thinFeature(checkedValue, Math.max(2, Config.BiomeGenerationSettings.getFeatureThinningRarity()));
+                newObject = true;
+                NoCaves.LOGGER.debug("NoCaves.thinnedPlacedFeature {} {}",
+                    ++NoCaves.thinnedPlacedFeatures,
+                    key.identifier());
             }
         }
         if (!newObject) {
@@ -117,17 +129,10 @@ public final class RegistryValuePreprocessor {
         }
         boolean featureFilterEnabled = Config.BiomeGenerationSettings.isEnableFeatureFilter()
             && !Config.BiomeGenerationSettings.getFeatureFilterBiomeExclusionPatterns().matches(keyString);
-        boolean featureThinningEnabled = Config.BiomeGenerationSettings.isEnableFeatureThinning();
-        if (featureFilterEnabled || featureThinningEnabled) {
-            PatternSet disabledPatterns = featureFilterEnabled
-                ? Config.BiomeGenerationSettings.getBiomeSpecificOverrideForDisabledFeaturePatterns()
-                .getOrDefault(keyString, Config.BiomeGenerationSettings.getDisabledFeaturePatterns())
-                : null;
-            PatternSet thinningPatterns = featureThinningEnabled
-                ? Config.BiomeGenerationSettings.getFeatureThinningPatterns()
-                : null;
-            processBiomeFeatures(settings, disabledPatterns, thinningPatterns,
-                Config.BiomeGenerationSettings.getFeatureThinningRarity());
+        if (featureFilterEnabled) {
+            PatternSet disabledPatterns = Config.BiomeGenerationSettings.getBiomeSpecificOverrideForDisabledFeaturePatterns()
+                .getOrDefault(keyString, Config.BiomeGenerationSettings.getDisabledFeaturePatterns());
+            processBiomeFeatures(settings, disabledPatterns);
             processed = true;
         }
         if (processed) {
@@ -152,15 +157,11 @@ public final class RegistryValuePreprocessor {
     }
 
     private static void processBiomeFeatures(BiomeGenerationSettings settings,
-                                             @Nullable PatternSet disabledPatterns,
-                                             @Nullable PatternSet thinningPatterns,
-                                             int thinningRarity) {
+                                             @Nullable PatternSet disabledPatterns) {
         List<HolderSet<PlacedFeature>> features = settings.features();
         if (features.isEmpty()) {
             return;
         }
-        int rarity = Math.max(2, thinningRarity);
-        Map<PlacedFeature, PlacedFeature> thinnedCache = new IdentityHashMap<>();
         ArrayList<HolderSet<PlacedFeature>> newFeatures = new ArrayList<>(features.size());
         ArrayList<Holder<PlacedFeature>> list = new ArrayList<>();
         for (var originalList : features) {
@@ -174,16 +175,10 @@ public final class RegistryValuePreprocessor {
                     }
                     continue;
                 }
-                String id = regKey.get().identifier().toString();
-                if (disabledPatterns != null && disabledPatterns.matches(id)) {
+                if (disabledPatterns != null && disabledPatterns.matches(regKey.get().identifier().toString())) {
                     continue;
                 }
-                if (thinningPatterns != null && thinningPatterns.matches(id)) {
-                    list.add(Holder.direct(thinnedCache.computeIfAbsent(regEntry.value(),
-                        placedFeature -> thinFeature(placedFeature, rarity))));
-                } else {
-                    list.add(regEntry);
-                }
+                list.add(regEntry);
             }
             newFeatures.add(list.isEmpty() ? HolderSet.empty() : HolderSet.direct(list));
             list.clear();

@@ -21,6 +21,7 @@ public final class NoCaves {
     public static int processedGenerationSettings = 0;
     public static int transformedFinalDensity = 0;
     public static int transformedDensityFunctions = 0;
+    public static int thinnedPlacedFeatures = 0;
 
     public static void init(Supplier<Path> configDirectorySupplier) {
         CONFIG_PATH = configDirectorySupplier.get().resolve(MOD_ID + ".json");
