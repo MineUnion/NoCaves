@@ -16,12 +16,17 @@ import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.placement.PlacementModifier;
+import net.minecraft.world.level.levelgen.placement.RarityFilter;
 import net.myitian.no_caves.config.Config;
 import net.myitian.no_caves.mixin.BiomeGenerationSettings_CarversAccessor;
 import net.myitian.no_caves.mixin.BiomeGenerationSettings_FeaturesAccessor;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -110,11 +115,19 @@ public final class RegistryValuePreprocessor {
             processBiomeCarvers(settings, patterns);
             processed = true;
         }
-        if (Config.BiomeGenerationSettings.isEnableFeatureFilter()
-            && !Config.BiomeGenerationSettings.getFeatureFilterBiomeExclusionPatterns().matches(keyString)) {
-            PatternSet patterns = Config.BiomeGenerationSettings.getBiomeSpecificOverrideForDisabledFeaturePatterns()
-                .getOrDefault(keyString, Config.BiomeGenerationSettings.getDisabledFeaturePatterns());
-            processBiomeFeatures(settings, patterns);
+        boolean featureFilterEnabled = Config.BiomeGenerationSettings.isEnableFeatureFilter()
+            && !Config.BiomeGenerationSettings.getFeatureFilterBiomeExclusionPatterns().matches(keyString);
+        boolean featureThinningEnabled = Config.BiomeGenerationSettings.isEnableFeatureThinning();
+        if (featureFilterEnabled || featureThinningEnabled) {
+            PatternSet disabledPatterns = featureFilterEnabled
+                ? Config.BiomeGenerationSettings.getBiomeSpecificOverrideForDisabledFeaturePatterns()
+                .getOrDefault(keyString, Config.BiomeGenerationSettings.getDisabledFeaturePatterns())
+                : null;
+            PatternSet thinningPatterns = featureThinningEnabled
+                ? Config.BiomeGenerationSettings.getFeatureThinningPatterns()
+                : null;
+            processBiomeFeatures(settings, disabledPatterns, thinningPatterns,
+                Config.BiomeGenerationSettings.getFeatureThinningRarity());
             processed = true;
         }
         if (processed) {
@@ -138,17 +151,37 @@ public final class RegistryValuePreprocessor {
         wrapper.setCarvers(HolderSet.direct(tmp));
     }
 
-    private static void processBiomeFeatures(BiomeGenerationSettings settings, PatternSet patterns) {
+    private static void processBiomeFeatures(BiomeGenerationSettings settings,
+                                             @Nullable PatternSet disabledPatterns,
+                                             @Nullable PatternSet thinningPatterns,
+                                             int thinningRarity) {
         List<HolderSet<PlacedFeature>> features = settings.features();
         if (features.isEmpty()) {
             return;
         }
+        int rarity = Math.max(2, thinningRarity);
+        Map<PlacedFeature, PlacedFeature> thinnedCache = new IdentityHashMap<>();
         ArrayList<HolderSet<PlacedFeature>> newFeatures = new ArrayList<>(features.size());
         ArrayList<Holder<PlacedFeature>> list = new ArrayList<>();
         for (var originalList : features) {
             for (var regEntry : originalList) {
                 Optional<ResourceKey<PlacedFeature>> regKey = regEntry.unwrapKey();
-                if (regKey.isPresent() && !patterns.matches(regKey.get().identifier().toString())) {
+                if (regKey.isEmpty()) {
+                    // Keep the original behaviour: entries without a registry key are dropped
+                    // once the feature filter is active, otherwise they are passed through.
+                    if (disabledPatterns == null) {
+                        list.add(regEntry);
+                    }
+                    continue;
+                }
+                String id = regKey.get().identifier().toString();
+                if (disabledPatterns != null && disabledPatterns.matches(id)) {
+                    continue;
+                }
+                if (thinningPatterns != null && thinningPatterns.matches(id)) {
+                    list.add(Holder.direct(thinnedCache.computeIfAbsent(regEntry.value(),
+                        placedFeature -> thinFeature(placedFeature, rarity))));
+                } else {
                     list.add(regEntry);
                 }
             }
@@ -168,5 +201,17 @@ public final class RegistryValuePreprocessor {
             .flatMap(HolderSet::stream)
             .map(Holder::value)
             .collect(Collectors.toSet())));
+    }
+
+    /**
+     * Prepends a rarity filter to the placement pipeline of the given feature, so that only
+     * one out of {@code rarity} placement attempts survives. The original placement modifiers
+     * are preserved as-is, which keeps the behaviour of the feature itself untouched.
+     */
+    private static PlacedFeature thinFeature(PlacedFeature original, int rarity) {
+        List<PlacementModifier> placement = new ArrayList<>(original.placement().size() + 1);
+        placement.add(RarityFilter.onAverageOnceEvery(rarity));
+        placement.addAll(original.placement());
+        return new PlacedFeature(original.feature(), List.copyOf(placement));
     }
 }

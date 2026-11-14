@@ -99,6 +99,27 @@ public final class ConfigScreen {
             .setSaveConsumer(list -> saveMapString2PatternSet(Config.BiomeGenerationSettings.getBiomeSpecificOverrideForDisabledFeaturePatterns(), list))
             .setNewCellFactory((it, instance) -> createCell(it, entryBuilder))
             .build());
+        category.addEntry(entryBuilder.startBooleanToggle(
+                Component.translatable("option.no_caves.enableFeatureThinning"),
+                Config.BiomeGenerationSettings.isEnableFeatureThinning())
+            .setDefaultValue(Config.BiomeGenerationSettings::defaultEnableFeatureThinning)
+            .setTooltip(Component.translatable("option.no_caves.enableFeatureThinning.tooltip", Component.translatable("text.cloth-config.boolean.value.true")))
+            .setSaveConsumer(Config.BiomeGenerationSettings::setEnableFeatureThinning)
+            .build());
+        category.addEntry(entryBuilder.startPatternList(
+                Component.translatable("option.no_caves.featureThinningPatterns"),
+                Config.BiomeGenerationSettings.getFeatureThinningPatterns())
+            .setDefaultValue(Config.BiomeGenerationSettings::defaultFeatureThinningPatterns)
+            .setTooltip(Component.translatable("option.no_caves.featureThinningPatterns.tooltip"))
+            .setSaveConsumer(list -> savePatternSet(Config.BiomeGenerationSettings.getFeatureThinningPatterns(), list))
+            .build());
+        category.addEntry(entryBuilder.startIntSlider(
+                Component.translatable("option.no_caves.featureThinningRarity"),
+                Config.BiomeGenerationSettings.getFeatureThinningRarity(), 2, 16)
+            .setDefaultValue(Config.BiomeGenerationSettings.defaultFeatureThinningRarity())
+            .setTooltip(Component.translatable("option.no_caves.featureThinningRarity.tooltip"))
+            .setSaveConsumer(Config.BiomeGenerationSettings::setFeatureThinningRarity)
+            .build());
     }
 
     private static void createDensityFunctionSourcesCategory(ConfigBuilder builder, CustomConfigEntryBuilder entryBuilder) {

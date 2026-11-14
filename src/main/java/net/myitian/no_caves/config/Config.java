@@ -39,13 +39,33 @@ public final class Config {
         private static final boolean defaultEnableFeatureFilter = true;
         private static boolean enableFeatureFilter = defaultEnableFeatureFilter;
         // The specified feature will be filtered.
-        private static final List<Pattern> defaultDisabledFeaturePatterns = List.of();
+        private static final List<Pattern> defaultDisabledFeaturePatterns = List.of(
+            // vanilla: lava lakes in the overworld
+            Pattern.compile("^minecraft:lake_lava")
+        );
         private static final PatternSet disabledFeaturePatterns = new PatternSet(defaultDisabledFeaturePatterns);
         // The specified biome will not be affected by carver filter.
         private static final List<Pattern> defaultFeatureFilterBiomeExclusionPatterns = List.of();
         private static final PatternSet featureFilterBiomeExclusionPatterns = new PatternSet(defaultFeatureFilterBiomeExclusionPatterns);
         // Biome-specific override for disabledFeaturePatterns.
         private static final LinkedHashMap<String, PatternSet> biomeSpecificOverrideForDisabledFeaturePatterns = new LinkedHashMap<>();
+        // Set to true to enable the feature thinning.
+        private static final boolean defaultEnableFeatureThinning = true;
+        private static boolean enableFeatureThinning = defaultEnableFeatureThinning;
+        // The specified features will be thinned: only one out of N placement attempts is kept.
+        private static final List<Pattern> defaultFeatureThinningPatterns = List.of(
+            // vanilla: trees of all overworld biomes
+            Pattern.compile("^minecraft:trees_"),
+            // vanilla: dark oak / pale oak vegetation patches
+            Pattern.compile("^minecraft:dark_forest_vegetation$"),
+            Pattern.compile("^minecraft:pale_garden_vegetation$"),
+            // vanilla: fallen logs
+            Pattern.compile("^minecraft:fallen_.*_tree$")
+        );
+        private static final PatternSet featureThinningPatterns = new PatternSet(defaultFeatureThinningPatterns);
+        // How rare a thinned feature becomes: 2 means half of the original frequency, 3 means one third, and so on.
+        private static final int defaultFeatureThinningRarity = 2;
+        private static int featureThinningRarity = defaultFeatureThinningRarity;
 
         public static boolean defaultEnableCarverFilter() {
             return defaultEnableCarverFilter;
@@ -111,6 +131,38 @@ public final class Config {
             return biomeSpecificOverrideForDisabledFeaturePatterns;
         }
 
+        public static boolean defaultEnableFeatureThinning() {
+            return defaultEnableFeatureThinning;
+        }
+
+        public static boolean isEnableFeatureThinning() {
+            return enableFeatureThinning;
+        }
+
+        public static void setEnableFeatureThinning(boolean status) {
+            enableFeatureThinning = status;
+        }
+
+        public static List<Pattern> defaultFeatureThinningPatterns() {
+            return defaultFeatureThinningPatterns;
+        }
+
+        public static PatternSet getFeatureThinningPatterns() {
+            return featureThinningPatterns;
+        }
+
+        public static int defaultFeatureThinningRarity() {
+            return defaultFeatureThinningRarity;
+        }
+
+        public static int getFeatureThinningRarity() {
+            return featureThinningRarity;
+        }
+
+        public static void setFeatureThinningRarity(int rarity) {
+            featureThinningRarity = rarity;
+        }
+
         public static void registerCodec(Map<String, Pair<ConfigCodec.ConsumerWithIOException<JsonReader>, ConfigCodec.ConsumerWithIOException<JsonWriter>>> map) {
             map.put("enableCarverFilter", Pair.of(
                 reader -> setEnableCarverFilter(reader.nextBoolean()),
@@ -136,6 +188,15 @@ public final class Config {
             map.put("biomeSpecificOverrideForDisabledFeaturePatterns", Pair.of(
                 reader -> ConfigCodec.readString2PatternSetMap(reader, getBiomeSpecificOverrideForDisabledFeaturePatterns(), true),
                 writer -> ConfigCodec.writeString2PatternSetMap(writer, getBiomeSpecificOverrideForDisabledFeaturePatterns())));
+            map.put("enableFeatureThinning", Pair.of(
+                reader -> setEnableFeatureThinning(reader.nextBoolean()),
+                writer -> writer.value(isEnableFeatureThinning())));
+            map.put("featureThinningPatterns", Pair.of(
+                reader -> ConfigCodec.readPatternSet(reader, getFeatureThinningPatterns(), true),
+                writer -> ConfigCodec.writePatternSet(writer, getFeatureThinningPatterns())));
+            map.put("featureThinningRarity", Pair.of(
+                reader -> setFeatureThinningRarity(reader.nextInt()),
+                writer -> writer.value(getFeatureThinningRarity())));
 
         }
     }
