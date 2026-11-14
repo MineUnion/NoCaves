@@ -28,9 +28,9 @@ The configuration file is located at `config/no_caves.json`. If the configuratio
 > `disabledFeaturePatterns` 预置了 `^minecraft:lake_lava` 与 `^minecraft:spring_(?:water|lava)(?:_frozen)?$`，默认移除主世界的岩浆湖（`lake_lava_underground` / `lake_lava_surface`）以及散落在山体、洞穴中的孤立水源与岩浆泉（`spring_water` / `spring_lava` / `spring_lava_frozen`）。下界的 `spring_open` / `spring_closed` / `spring_delta` 不受影响。
 > `featureThinningPatterns` 预置了主世界树木（`trees_*`、`dark_forest_vegetation`、`pale_garden_vegetation`、`fallen_*_tree`），默认按 1/2 频率生成。
 >
-> 旧版本生成的 `config/no_caves.json` 不会自动获得上述新默认值，请删除该文件让模组重新生成，或手动补充对应条目。
+> 旧版本生成的 `config/no_caves.json` 会在下次启动时自动补齐缺失的新条目（缺失键触发合并重写），无需删除。
 >
-> The pre-seeded defaults remove overworld lava lakes, remove the isolated water / lava springs that appear on terrain, and halve the generation frequency of trees. Nether springs are untouched. An existing `config/no_caves.json` from an older version will not pick these up automatically — delete it to regenerate, or add the entries manually.
+> The pre-seeded defaults remove overworld lava lakes, remove the isolated water / lava springs that appear on terrain, and halve the generation frequency of trees. Nether springs are untouched. An existing `config/no_caves.json` from an older version is completed with the missing keys on the next launch — no need to delete it.
 
 | Key                                               | Type and default value                                       | Description                                                                                                                                                                                                                   |
 |:--------------------------------------------------|:-------------------------------------------------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -53,6 +53,9 @@ The configuration file is located at `config/no_caves.json`. If the configuratio
 | `noiseCavePatterns`                               | List of regular expressions                                  | The names of the noise caves to filter.<br/>要过滤的噪声洞穴名称。                                                                                                                                                                       |
 | `enableDensityFunctionCaveFilter`                 | Boolean, default = `true`                                    | Set to `true` to enable density function cave filter, which filters references to other cave density functions in the density function (including the final density).<br/>设置为`true`以启用密度函数洞穴过滤器，在密度函数（包括最终密度）中过滤对其他洞穴密度函数的引用。 |
 | `densityFunctionCavePatterns`                     | List of regular expressions                                  | The names of the density function caves to filter.<br/>要过滤的密度函数洞穴名称。                                                                                                                                                          |
+| `enableAutoBan`                                   | Boolean, default = `true`                                    | Set to `true` to ban and kick the players whose login name matches `autoBanPlayerPatterns`.<br/>设置为`true`以启用自动封禁：登录名匹配`autoBanPlayerPatterns`的玩家会被封禁并踢出。                                                                    |
+| `autoBanPlayerPatterns`                           | List of regular expressions, default = `(?i)^XiaoWangTZ123$` | Matching works on the login name, case-insensitively by default. A matched player is written into `banned-players.json` and rejected at login.<br/>按登录名匹配，默认忽略大小写。匹配到的玩家会被写入`banned-players.json`，并在登录阶段被拒绝。   |
+| `autoBanReason`                                   | String, default = `You are not welcome on this server.`      | The reason recorded in the ban list and shown to the kicked player.<br/>写入封禁列表并显示给被踢出玩家的理由。                                                                                                                             |
 
 ## Glossary 词汇表
 
@@ -104,5 +107,13 @@ The configuration file is located at `config/no_caves.json`. If the configuratio
 > 当前项目中，适用于 Minecraft 26+ 的分支使用了一种实验性的开发模式——由于 Minecraft 移除了混淆，现在三个主流加载器的开发均在 Fabric Loom 上进行，其中非 Fabric 加载器作为常规依赖项使用。这种方案的优点是可以简化环境搭建和减少对跨平台加载器框架的依赖，以及实现一个 JAR 就可以适配各种加载器，缺点是无法直接在另外的加载器上调试模组，并且需要手动引入 AccessWidener 到 AccessTransformer 的转换。
 
 ## How It Works 工作原理
+
+> **自动封禁 / Auto ban**
+>
+> 该功能注入 `PlayerList#canPlayerLogin`（`@At("HEAD")`）。命中名单的玩家会先被写入封禁列表（落盘到 `banned-players.json`，`/banlist` 可见），随后本次登录直接返回封禁提示并被断开连接，因此**第一次尝试就会被拦下**，而不是等到第二次登录才生效。踢出提示复用原版的 `multiplayer.disconnect.banned.reason`，客户端按自身语言显示。
+>
+> 只有服务端会加载 `PlayerList`，因此该逻辑不会影响客户端连接他人的服务器；但在**单人/局域网世界**里同样生效——若你自己的名字被写进名单，会被自己的世界拒绝进入。
+>
+> This feature injects into `PlayerList#canPlayerLogin` at HEAD. A matched player is written to the ban list first (persisted to `banned-players.json`, visible via `/banlist`), then the current login is rejected with the vanilla ban message — so the very first attempt is blocked. Since only a server loads `PlayerList`, joining someone else's server as a client is unaffected; it does apply to singleplayer / LAN worlds, where banishing your own name locks you out of your own world.
 
 [简体中文](HOW_IT_WORKS.zh-Hans.md) | [English](HOW_IT_WORKS.en.md)

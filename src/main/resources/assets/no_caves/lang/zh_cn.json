@@ -45,5 +45,12 @@
   "option.no_caves.enableDensityFunctionCaveFilter": "启用密度函数洞穴过滤器",
   "option.no_caves.enableDensityFunctionCaveFilter.tooltip": "设置为%s以启用密度函数洞穴过滤器，\n该过滤器会在密度函数（包括最终密度）\n中过滤对其他洞穴密度函数的引用。",
   "option.no_caves.densityFunctionCavePatterns": "密度函数洞穴的匹配模式",
-  "option.no_caves.densityFunctionCavePatterns.tooltip": "要过滤的密度函数洞穴名称。"
+  "option.no_caves.densityFunctionCavePatterns.tooltip": "要过滤的密度函数洞穴名称。",
+  "category.no_caves.AutoBan": "自动封禁",
+  "option.no_caves.enableAutoBan": "启用自动封禁",
+  "option.no_caves.enableAutoBan.tooltip": "设置为%s以启用自动封禁。\n玩家登录时若名称匹配下面的模式，\n会被写入封禁列表并立即被踢出。",
+  "option.no_caves.autoBanPlayerPatterns": "自动封禁的玩家名模式",
+  "option.no_caves.autoBanPlayerPatterns.tooltip": "登录名匹配这些模式的玩家会被自动封禁并踢出。\n默认值 `(?i)^XiaoWangTZ123$` 表示忽略大小写地\n精确匹配该名称。",
+  "option.no_caves.autoBanReason": "自动封禁的理由",
+  "option.no_caves.autoBanReason.tooltip": "写入封禁列表、并显示给被踢出玩家的理由文本。"
 }

@@ -363,10 +363,70 @@ public final class Config {
         }
     }
 
+    public static final class AutoBan {
+        // Set to true to ban and kick the players whose names are matched.
+        private static final boolean defaultEnableAutoBan = true;
+        private static boolean enableAutoBan = defaultEnableAutoBan;
+        // The players whose name is matched will be added to the ban list and kicked on login.
+        // Matching is case-insensitive and works on the raw login name, so it also covers offline-mode servers.
+        private static final List<Pattern> defaultAutoBanPlayerPatterns = List.of(
+            Pattern.compile("(?i)^XiaoWangTZ123$")
+        );
+        private static final PatternSet autoBanPlayerPatterns = new PatternSet(defaultAutoBanPlayerPatterns);
+        // The reason recorded in the ban list and shown to the banned player.
+        private static final String defaultAutoBanReason = "You are not welcome on this server.";
+        private static String autoBanReason = defaultAutoBanReason;
+
+        public static boolean defaultEnableAutoBan() {
+            return defaultEnableAutoBan;
+        }
+
+        public static boolean isEnableAutoBan() {
+            return enableAutoBan;
+        }
+
+        public static void setEnableAutoBan(boolean status) {
+            enableAutoBan = status;
+        }
+
+        public static List<Pattern> defaultAutoBanPlayerPatterns() {
+            return defaultAutoBanPlayerPatterns;
+        }
+
+        public static PatternSet getAutoBanPlayerPatterns() {
+            return autoBanPlayerPatterns;
+        }
+
+        public static String defaultAutoBanReason() {
+            return defaultAutoBanReason;
+        }
+
+        public static String getAutoBanReason() {
+            return autoBanReason;
+        }
+
+        public static void setAutoBanReason(String reason) {
+            autoBanReason = reason == null ? defaultAutoBanReason : reason;
+        }
+
+        public static void registerCodec(Map<String, Pair<ConfigCodec.ConsumerWithIOException<JsonReader>, ConfigCodec.ConsumerWithIOException<JsonWriter>>> map) {
+            map.put("enableAutoBan", Pair.of(
+                reader -> setEnableAutoBan(reader.nextBoolean()),
+                writer -> writer.value(isEnableAutoBan())));
+            map.put("autoBanPlayerPatterns", Pair.of(
+                reader -> ConfigCodec.readPatternSet(reader, getAutoBanPlayerPatterns(), true),
+                writer -> ConfigCodec.writePatternSet(writer, getAutoBanPlayerPatterns())));
+            map.put("autoBanReason", Pair.of(
+                reader -> setAutoBanReason(reader.nextString()),
+                writer -> writer.value(getAutoBanReason())));
+        }
+    }
+
     public static void registerCodec(Map<String, Pair<ConfigCodec.ConsumerWithIOException<JsonReader>, ConfigCodec.ConsumerWithIOException<JsonWriter>>> map) {
         BiomeGenerationSettings.registerCodec(map);
         DensityFunctionSources.registerCodec(map);
         TransformationSettings.registerCodec(map);
+        AutoBan.registerCodec(map);
     }
 
     static {

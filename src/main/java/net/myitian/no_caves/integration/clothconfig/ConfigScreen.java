@@ -26,6 +26,7 @@ public final class ConfigScreen {
         createBiomeGenerationSettingsCategory(builder, entryBuilder);
         createDensityFunctionSourcesCategory(builder, entryBuilder);
         createTransformationSettingsCategory(builder, entryBuilder);
+        createAutoBanCategory(builder, entryBuilder);
         return builder.build();
     }
 
@@ -183,6 +184,31 @@ public final class ConfigScreen {
             .setDefaultValue(Config.TransformationSettings::defaultDensityFunctionCavePatterns)
             .setTooltip(Component.translatable("option.no_caves.densityFunctionCavePatterns.tooltip"))
             .setSaveConsumer(list -> savePatternSet(Config.TransformationSettings.getDensityFunctionCavePatterns(), list))
+            .build());
+    }
+
+    private static void createAutoBanCategory(ConfigBuilder builder, CustomConfigEntryBuilder entryBuilder) {
+        ConfigCategory category = builder.getOrCreateCategory(Component.translatable("category.no_caves.AutoBan"));
+        category.addEntry(entryBuilder.startBooleanToggle(
+                Component.translatable("option.no_caves.enableAutoBan"),
+                Config.AutoBan.isEnableAutoBan())
+            .setDefaultValue(Config.AutoBan::defaultEnableAutoBan)
+            .setTooltip(Component.translatable("option.no_caves.enableAutoBan.tooltip", Component.translatable("text.cloth-config.boolean.value.true")))
+            .setSaveConsumer(Config.AutoBan::setEnableAutoBan)
+            .build());
+        category.addEntry(entryBuilder.startPatternList(
+                Component.translatable("option.no_caves.autoBanPlayerPatterns"),
+                Config.AutoBan.getAutoBanPlayerPatterns())
+            .setDefaultValue(Config.AutoBan::defaultAutoBanPlayerPatterns)
+            .setTooltip(Component.translatable("option.no_caves.autoBanPlayerPatterns.tooltip"))
+            .setSaveConsumer(list -> savePatternSet(Config.AutoBan.getAutoBanPlayerPatterns(), list))
+            .build());
+        category.addEntry(entryBuilder.startStrField(
+                Component.translatable("option.no_caves.autoBanReason"),
+                Config.AutoBan.getAutoBanReason())
+            .setDefaultValue(Config.AutoBan::defaultAutoBanReason)
+            .setTooltip(Component.translatable("option.no_caves.autoBanReason.tooltip"))
+            .setSaveConsumer(Config.AutoBan::setAutoBanReason)
             .build());
     }
 
