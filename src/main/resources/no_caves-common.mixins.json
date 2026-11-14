@@ -7,8 +7,7 @@
   "mixins": [
     "BiomeGenerationSettings_CarversAccessor",
     "BiomeGenerationSettings_FeaturesAccessor",
-    "MappedRegistryMixin",
-    "PlayerListMixin"
+    "MappedRegistryMixin"
   ],
   "client": [
     "BaseListEntryMixin",

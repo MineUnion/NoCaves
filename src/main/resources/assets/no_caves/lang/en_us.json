@@ -45,12 +45,5 @@
   "option.no_caves.enableDensityFunctionCaveFilter": "Enable density function cave filter",
   "option.no_caves.enableDensityFunctionCaveFilter.tooltip": "Set to %s to enable density function cave filter, \nwhich filters references to other cave \ndensity functions in density functions\n(including the final density).",
   "option.no_caves.densityFunctionCavePatterns": "Patterns of density function caves",
-  "option.no_caves.densityFunctionCavePatterns.tooltip": "The names of the density functions cave to filter.",
-  "category.no_caves.AutoBan": "Auto Ban",
-  "option.no_caves.enableAutoBan": "Enable auto ban",
-  "option.no_caves.enableAutoBan.tooltip": "Set to %s to enable auto ban. \nA player whose login name matches \nthe patterns below is added to the ban list \nand kicked immediately.",
-  "option.no_caves.autoBanPlayerPatterns": "Patterns of the players to auto ban",
-  "option.no_caves.autoBanPlayerPatterns.tooltip": "Players whose login name matches these patterns \nare banned and kicked. The default `(?i)^XiaoWangTZ123$` \nmatches that exact name, case-insensitively.",
-  "option.no_caves.autoBanReason": "Reason of the auto ban",
-  "option.no_caves.autoBanReason.tooltip": "The text recorded in the ban list \nand shown to the kicked player."
+  "option.no_caves.densityFunctionCavePatterns.tooltip": "The names of the density functions cave to filter."
 }
