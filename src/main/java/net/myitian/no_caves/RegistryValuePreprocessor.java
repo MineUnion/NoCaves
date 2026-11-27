@@ -16,8 +16,6 @@ import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
-import net.minecraft.world.level.levelgen.placement.PlacementModifier;
-import net.minecraft.world.level.levelgen.placement.RarityFilter;
 import net.myitian.no_caves.config.Config;
 import net.myitian.no_caves.mixin.BiomeGenerationSettings_CarversAccessor;
 import net.myitian.no_caves.mixin.BiomeGenerationSettings_FeaturesAccessor;
@@ -54,20 +52,6 @@ public final class RegistryValuePreprocessor {
         } else if (registryId.equals(Registries.BIOME.identifier())) {
             if (value instanceof Biome checkedValue) {
                 processBiome(key.identifier(), checkedValue);
-            }
-        } else if (registryId.equals(Registries.PLACED_FEATURE.identifier())) {
-            // Thinning happens here, at registration time, instead of while rewriting the biome's
-            // feature lists: during registry loading the placed feature references owned by a biome
-            // are not bound yet, and resolving one of them with Holder#value() throws
-            // "Trying to access unbound value". The registry value itself is always available.
-            if (value instanceof PlacedFeature checkedValue
-                && Config.BiomeGenerationSettings.isEnableFeatureThinning()
-                && Config.BiomeGenerationSettings.getFeatureThinningPatterns().matches(key.identifier().toString())) {
-                value = thinFeature(checkedValue, Math.max(2, Config.BiomeGenerationSettings.getFeatureThinningRarity()));
-                newObject = true;
-                NoCaves.LOGGER.debug("NoCaves.thinnedPlacedFeature {} {}",
-                    ++NoCaves.thinnedPlacedFeatures,
-                    key.identifier());
             }
         }
         if (!newObject) {
@@ -196,17 +180,5 @@ public final class RegistryValuePreprocessor {
             .flatMap(HolderSet::stream)
             .map(Holder::value)
             .collect(Collectors.toSet())));
-    }
-
-    /**
-     * Prepends a rarity filter to the placement pipeline of the given feature, so that only
-     * one out of {@code rarity} placement attempts survives. The original placement modifiers
-     * are preserved as-is, which keeps the behaviour of the feature itself untouched.
-     */
-    private static PlacedFeature thinFeature(PlacedFeature original, int rarity) {
-        List<PlacementModifier> placement = new ArrayList<>(original.placement().size() + 1);
-        placement.add(RarityFilter.onAverageOnceEvery(rarity));
-        placement.addAll(original.placement());
-        return new PlacedFeature(original.feature(), List.copyOf(placement));
     }
 }

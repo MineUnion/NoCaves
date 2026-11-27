@@ -85,6 +85,21 @@ AccessWidener、mixin 配置、Fabric 入口点都在）。为只玩 Fabric 的�
 Fabric 端运行时依赖：仅 fabric-loader；`modmenu` / `cloth-config` 为可选（`suggests`），
 缺失时模组仍加载，只是没有配置界面。
 
+## 3.2 移除地物降频（0.7.4）
+
+0.7.0~0.7.3 曾对主世界树木做「降频」（给 33 个 `placed_feature` 前置 `RarityFilter`，默认 1/3 频率）。
+该功能已整体移除，**树木生成恢复为原版**：
+
+| 移除项 | 说明 |
+| --- | --- |
+| `RegistryValuePreprocessor` 的 `PLACED_FEATURE` 分支 | 不再替换 `placed_feature` 注册值 |
+| `thinFeature()` | 不再改写 placement 链 |
+| 配置键 `enableFeatureThinning` / `featureThinningPatterns` / `featureThinningRarity` | 不再读取、不再写出 |
+| Cloth 配置界面三项 / `thinnedPlacedFeatures` 计数器 | 一并删除 |
+
+旧 `config/no_caves.json` 里残留的上述键会被 `ConfigCodec.deserialize` 的 `skipValue()` 忽略，不会报错；
+也可以手动删掉这几项。地物过滤器（`disabledFeaturePatterns`）与雕刻器过滤不受影响。
+
 ## 4. 构建与验证方式
 
 **本地不执行任何 `gradlew` 命令**（本机不装依赖、不产出 `build/`、`~/.gradle` 不入库）。
@@ -116,5 +131,5 @@ Fabric 端运行时依赖：仅 fabric-loader；`modmenu` / `cloth-config` 为�
 git clone git@github.com:chenxuan999/NoCaves-26.1.2.git
 cd NoCaves-26.1.2
 # 不要本地 build，直接推分支 / 打 tag，让 CI 编译
-git tag v0.6.1-26.1.2 && git push origin v0.6.1-26.1.2
+git tag v0.7.4-26.1.2 && git push origin v0.7.4-26.1.2
 ```
